@@ -1178,6 +1178,33 @@ def test_missing_envvar(runner):
     result = runner.invoke(cli)
     assert result.exit_code == 2
     assert "Error: Missing option '--foo'." in result.output
+    result = runner.invoke(cli, auto_envvar_prefix="BAR")
+    assert result.exit_code == 2
+    assert "Error: Missing option '--foo' (env var: 'BAR_FOO')." in result.output
+
+
+def test_show_envvar_auto_prefix_error(runner):
+    @click.group()
+    def cli():
+        pass
+
+    @cli.command()
+    @click.option("--port", type=int, required=True, show_envvar=True)
+    def run(port):
+        pass
+
+    result = runner.invoke(cli, ["run"], auto_envvar_prefix="MYAPP")
+    assert result.exit_code == 2
+    assert (
+        "Error: Missing option '--port' (env var: 'MYAPP_RUN_PORT')." in result.output
+    )
+
+    result = runner.invoke(cli, ["run", "--port", "abc"], auto_envvar_prefix="MYAPP")
+    assert result.exit_code == 2
+    assert (
+        "Error: Invalid value for '--port' (env var: 'MYAPP_RUN_PORT'): 'abc' is not a"
+        " valid integer." in result.output
+    )
 
 
 @pytest.mark.parametrize(
